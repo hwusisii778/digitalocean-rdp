@@ -1,0 +1,32 @@
+name: DigitalOcean Windows RDP Setup
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v3
+
+    - name: Authenticate with DigitalOcean
+      uses: digitalocean/action-doctl@v2
+      with:
+        token: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+
+    - name: Create Droplet
+      run: |
+        doctl compute droplet create rdp-windows-droplet \
+          --region nyc1 \
+          --image ubuntu-22-04-x64 \
+          --size s-1vcpu-2gb \
+          --ssh-keys ${{ secrets.SSH_KEY_ID }} \
+          --wait
+
+    - name: Run RDP install script on droplet
+      run: |
+        ssh root@<droplet-ip> 'bash -s' < ./install_rdp.sh
